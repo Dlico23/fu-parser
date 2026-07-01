@@ -224,6 +224,7 @@ test("parses generated", () => {
 						const { opportunity: o, ...rest } = a;
 						const s: Beast["spells"][number] = {
 							...rest,
+							mp: a.mp + " MP",
 							description: prettifyStrings(a.description),
 						};
 						if (o) {
