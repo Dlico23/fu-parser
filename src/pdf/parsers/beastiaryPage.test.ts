@@ -13,6 +13,7 @@ const beastiaryDataGen = fc.array(
 	fc.record({
 		image: fc.constant({ width: 0, height: 0 } as Image),
 		name: word(),
+		rank: fc.constant("soldier" as const),
 		level: fc.nat(),
 		type: word(),
 		description: description(),
@@ -224,6 +225,7 @@ test("parses generated", () => {
 						const { opportunity: o, ...rest } = a;
 						const s: Beast["spells"][number] = {
 							...rest,
+							mp: a.mp + " MP",
 							description: prettifyStrings(a.description),
 						};
 						if (o) {
