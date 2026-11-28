@@ -20,6 +20,8 @@ It will currently import and create Items and Actors for:
 * Bestiary
 * Camp Activities, Arcana and Rules, from the english books that include them
 
+Names and descriptions remain in the PDF's language. Changing the Foundry interface language does not by itself translate imported documents; importing both editions creates separate entries.
+
 ### Instructions
 
 1. Install the module and confirm it shows up in "Add-on Modules" on the setup page.
@@ -80,7 +82,7 @@ For PDF parsing this module uses [PDF.js](https://mozilla.github.io/pdf.js/) to 
 To also test italian pdfs, copy them to a folder outside the repo, named after their book type (for example `FUCR.pdf`), then set `FU_IT_PDF_DIR` to that folder.  Never add pdfs to the repo: they contain copyrighted text and a personal watermark.
 
 The tests are a combination of property based generated tests for individual parsers, and functional tests against the pdf to confirm each pages parses into a single result.
-All Foundry VTT based functionality is untested.
+The four Italian PDFs and Fultimator import flows have also been checked in an isolated Foundry VTT 14 world using projectfu 5.0.0. Other system versions may behave differently.
 
 ### VS Code + Jest extension
 

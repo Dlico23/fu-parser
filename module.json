@@ -18,7 +18,7 @@
         "type": "system",
         "manifest": "https://github.com/League-of-Fabulous-Developers/FoundryVTT-Fabula-Ultima/releases/latest/download/system.json",
         "compatibility": {
-          "verified": "2.1.0"
+          "verified": "5.0.0"
         }
       }]
     },
