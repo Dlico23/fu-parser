@@ -94,6 +94,7 @@ test("overlapping Italian and English imports retain descriptions, spell damage,
 	const italian = withDescription("Infligge (HR + 5) danni da fuoco. Ignora le Resistenze.", blocked);
 	const english = withDescription("Deal (HR + 5) fire damage and ignore Resistances.", Promise.resolve());
 	const itemsCreated: unknown[] = [];
+	const actorsCreated: unknown[] = [];
 	const embedded: unknown[][] = [];
 	Object.defineProperty(globalThis, "Item", {
 		configurable: true,
@@ -102,10 +103,13 @@ test("overlapping Italian and English imports retain descriptions, spell damage,
 	Object.defineProperty(globalThis, "Actor", {
 		configurable: true,
 		value: {
-			create: async () => ({
-				rest: async () => {},
-				createEmbeddedDocuments: async (_type: string, items: unknown[]) => void embedded.push(items),
-			}),
+			create: async (actor: unknown) => {
+				actorsCreated.push(actor);
+				return {
+					rest: async () => {},
+					createEmbeddedDocuments: async (_type: string, items: unknown[]) => void embedded.push(items),
+				};
+			},
 		},
 	});
 
@@ -135,6 +139,11 @@ test("overlapping Italian and English imports retain descriptions, spell damage,
 		expect(getFolder).toHaveBeenCalledWith(["Camp Activities"], "Item", false);
 		expect(getFolder).toHaveBeenCalledWith(["Beastiary", "Beast"], "Actor", true);
 		expect(getFolder).toHaveBeenCalledWith(["Beastiary", "Beast"], "Actor", false);
+		expect(itemsCreated).toHaveLength(4);
+		expect(actorsCreated).toHaveLength(2);
+		for (const document of [...itemsCreated, ...actorsCreated]) {
+			expect(document).toEqual(expect.objectContaining({ flags: { "fu-parser": { pdfFolderId: "folder" } } }));
+		}
 		expect(itemsCreated).toEqual(
 			expect.arrayContaining([
 				expect.objectContaining({

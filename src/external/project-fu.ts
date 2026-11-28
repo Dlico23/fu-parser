@@ -1,20 +1,35 @@
 import { localizeFolderName } from "../pdf/locale/it";
+import { pdfFolderFlags } from "../apps/pdf-importers/cleanup";
 import { Image, WeaponCategory } from "../pdf/model/common";
 
 declare global {
 	const game: {
 		packs: any;
 		folders: Collection<Folder>;
+		modules: { get(id: string): { api?: Record<string, unknown> } | undefined };
 		user: { isGM: boolean };
+		i18n: { localize(key: string): string; format(key: string, data: Record<string, string | number>): string };
 		items: Collection<Item>;
 		version: string;
 	};
 	const Hooks: {
 		on(s: "renderSettings", f: (app: unknown, html: JQuery | HTMLElement) => unknown): null;
+		once(s: "ready", f: () => void): null;
 	};
-	const Folder: { create(payload: { name: string; type: string; folder?: string }): Promise<Folder> };
-	const Item: { create<T extends Item>(payload: T): Promise<T & Document> };
-	const Actor: { create<T extends Actor>(payload: T): Promise<T & Document> };
+	const Dialog: {
+		confirm(options: { title: string; content: string; defaultYes: boolean }): Promise<boolean | null>;
+	};
+	const Folder: {
+		create(payload: { name: string; type: string; folder?: string; flags?: Record<string, unknown> }): Promise<Folder>;
+	};
+	const Item: {
+		create<T extends Item>(payload: T): Promise<T & Document>;
+		deleteDocuments(ids: string[]): Promise<WorldDocument[]>;
+	};
+	const Actor: {
+		create<T extends Actor>(payload: T): Promise<T & Document>;
+		deleteDocuments(ids: string[]): Promise<WorldDocument[]>;
+	};
 	type UploadResult = { path: string } | null | false | Record<string, never>;
 	interface FilePickerImpl {
 		/**
@@ -59,6 +74,14 @@ declare global {
 		object: Record<string, unknown>;
 	}
 	namespace foundry.applications.api {
+		const DialogV2: {
+			confirm(options: {
+				window: { title: string };
+				content: string;
+				modal: boolean;
+				rejectClose: boolean;
+			}): Promise<boolean | null>;
+		};
 		type ApplicationConfiguration = {
 			id: string;
 			classes: string[];
@@ -102,11 +125,21 @@ declare global {
 	}
 }
 
+type WorldDocument = {
+	id: string;
+	getFlag(scope: string, key: string): unknown;
+};
+
 type Folder = {
 	_id: string;
 	name: string;
 	type: string;
+	folder: Folder | null;
+	depth: number;
+	contents: WorldDocument[];
+	getFlag(scope: string, key: string): unknown;
 	getSubfolders(): Collection<Folder>;
+	delete(options: { deleteSubfolders: boolean; deleteContents: boolean }): Promise<Folder | undefined>;
 };
 
 type Document = {
@@ -119,6 +152,7 @@ type Item = {
 	name: string;
 	img?: string;
 	folder?: string;
+	flags?: Record<string, Record<string, unknown>>;
 	type: string;
 };
 
@@ -128,6 +162,7 @@ type Actor = {
 	img?: string;
 	prototypeToken?: { texture: { src: string } };
 	folder?: string;
+	flags?: Record<string, Record<string, unknown>>;
 };
 
 type Collection<Q> = {
@@ -143,11 +178,11 @@ export const getFolder = async (folders: readonly string[], type: string, italia
 		if (folder) {
 			folder =
 				folder.getSubfolders().find((f) => f.name === folderName) ||
-				(await Folder.create({ name: folderName, type, folder: folder._id }));
+				(await Folder.create({ name: folderName, type, folder: folder._id, flags: pdfFolderFlags() }));
 		} else {
 			folder =
 				game.folders.find((f) => f.name === folderName && f.type == type) ||
-				(await Folder.create({ name: folderName, type }));
+				(await Folder.create({ name: folderName, type, flags: pdfFolderFlags() }));
 		}
 	}
 	return folder;

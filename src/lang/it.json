@@ -1,0 +1,13 @@
+{
+  "FUParser": {
+    "Cleanup": {
+      "Button": "Elimina importazioni PDF",
+      "Title": "Elimina importazioni PDF",
+      "Content": "<p>Eliminare definitivamente tutti gli oggetti, attori e cartelle tracciati delle importazioni PDF?</p><p>PDF, immagini e compendi saranno conservati. Le importazioni precedenti non tracciate non saranno eliminate.</p>",
+      "Success": "Pulizia PDF: eliminati {items} oggetti, {actors} attori e {folders} cartelle.",
+      "Error": "Pulizia PDF non riuscita: {error}",
+      "ImportRunning": "Attendi la fine dell'importazione PDF prima di avviare la pulizia.",
+      "CleanupRunning": "Attendi la fine della pulizia PDF prima di importare."
+    }
+  }
+}

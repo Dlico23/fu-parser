@@ -1,0 +1,13 @@
+{
+  "FUParser": {
+    "Cleanup": {
+      "Button": "Remove PDF Imports",
+      "Title": "Remove PDF imports",
+      "Content": "<p>Permanently delete all tracked PDF-imported Items, Actors and folders?</p><p>PDFs, images and compendiums are kept. Older untracked imports are not removed.</p>",
+      "Success": "PDF cleanup: {items} Items, {actors} Actors, {folders} folders removed.",
+      "Error": "PDF cleanup failed: {error}",
+      "ImportRunning": "Wait for the PDF import to finish before cleaning up.",
+      "CleanupRunning": "Wait for PDF cleanup to finish before importing."
+    }
+  }
+}

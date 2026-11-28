@@ -38,6 +38,7 @@ module.exports = {
 				{ from: "module.json", to: "module.json" },
 				{ from: "src/style.css", to: "style.css" },
 				{ from: "src/templates", to: "templates" },
+				{ from: "src/lang", to: "lang" },
 			],
 		}),
 	],

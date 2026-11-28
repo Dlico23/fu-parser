@@ -1,5 +1,6 @@
 import { FUItem, getFolder, saveImage } from "../../external/project-fu";
 import { Beast, beastToFuActor } from "../../pdf/model/beast";
+import { markPdfImport } from "./cleanup";
 
 const toTitleCase = (str: string): string =>
 	str
@@ -51,7 +52,7 @@ export const saveConsumables = async (
 				const payload: FUItem = consumableToFuItem(data, imagePath, folder._id, source);
 				payload.name = titleCaseName;
 				if (src) payload.img = src;
-				await Item.create(payload);
+				await Item.create(markPdfImport(payload));
 			}
 		}
 	}
@@ -73,7 +74,7 @@ export const saveWeapons = async (
 				const payload: FUItem = weaponToFuItem(data, imagePath, folder._id, source);
 				payload.name = titleCaseName;
 				payload.img = src;
-				await Item.create(payload);
+				await Item.create(markPdfImport(payload));
 			}
 		}
 	}
@@ -94,7 +95,7 @@ export const saveArmors = async (
 			const payload: FUItem = armorToFuItem(data, imagePath, folder._id, source);
 			payload.name = titleCaseName;
 			if (src) payload.img = src;
-			await Item.create(payload);
+			await Item.create(markPdfImport(payload));
 		}
 	}
 };
@@ -114,7 +115,7 @@ export const saveAccessories = async (
 			const payload: FUItem = accessoryToFuItem(data, imagePath, folder._id, source);
 			payload.name = titleCaseName;
 			if (src) payload.img = src;
-			await Item.create(payload);
+			await Item.create(markPdfImport(payload));
 		}
 	}
 };
@@ -134,7 +135,7 @@ export const saveShields = async (
 			const payload: FUItem = shieldToFuItem(data, imagePath, folder._id, source);
 			payload.name = titleCaseName;
 			if (src) payload.img = src;
-			await Item.create(payload);
+			await Item.create(markPdfImport(payload));
 		}
 	}
 };
@@ -155,7 +156,7 @@ export const saveWeaponModules = async (
 				const payload: FUItem = weaponModuleToFuItem(data, imagePath, folder._id, source);
 				payload.name = titleCaseName;
 				payload.img = src;
-				await Item.create(payload);
+				await Item.create(markPdfImport(payload));
 			}
 		}
 	}
@@ -172,7 +173,7 @@ export const saveCampActivities = async (
 		for (const data of campActivities) {
 			const payload: FUItem = campActivityToFuItem(data, folder._id, source);
 			payload.name = toTitleCase(data.name);
-			await Item.create(payload);
+			await Item.create(markPdfImport(payload));
 		}
 	}
 };
@@ -192,7 +193,7 @@ export const saveArcana = async (
 			const payload: FUItem = arcanumToFuItem(data, imagePath, folder._id, source);
 			payload.name = titleCaseName;
 			if (src) payload.img = src;
-			await Item.create(payload);
+			await Item.create(markPdfImport(payload));
 		}
 	}
 };
@@ -210,7 +211,7 @@ export const saveRules = async (
 		if (folder) {
 			const payload: FUItem = ruleToFuItem(data, imagePath, folder._id, source);
 			payload.name = toTitleCase(data.name);
-			await Item.create(payload);
+			await Item.create(markPdfImport(payload));
 		}
 	}
 };
@@ -236,7 +237,7 @@ export const saveBeasts = async (
 				payload.img = src;
 				if (payload.prototypeToken) payload.prototypeToken.texture.src = src;
 			}
-			const actor = await Actor.create(payload);
+			const actor = await Actor.create(markPdfImport(payload));
 			await actor.rest(true);
 
 			await actor.createEmbeddedDocuments("Item", otherItems);
