@@ -25,7 +25,7 @@ It will currently import and create Items and Actors for:
 1. Install the module and confirm it shows up in "Add-on Modules" on the setup page.
 2. Launch a game world and go to Game Settings > Manage Modules and enable the module.
 3. Once enabled go to the Game Settings menu and there will be a "FU Importer" heading with an "Import PDF" button.
-4. Choose the book type (Core Rulebook, High Fantasy Atlas, Techno Fantasy Atlas, Natural Fantasy Atlas or Bestiary Vol.1), provide the pdf and determine the directories you would like to save extracted actor and item images. The book types are the same for every language: an italian pdf is recognized automatically.
+4. Choose the book type (Core Rulebook, High Fantasy Atlas, Techno Fantasy Atlas, Natural Fantasy Atlas or Bestiary Vol.1), provide the pdf and determine the directories you would like to save extracted actor and item images. The book types are the same for every language: an italian pdf is recognized automatically, including the Natural Fantasy bestiary.
 5. Review the parse information provided.
 6. Click on "Import Data"
 
@@ -38,6 +38,8 @@ This project is still in its early days.  Chances are your pdf will not work. Ba
 Fultimator provides a json export file for npcs and player characters.  This file can be used to import data into your world.
 
 NPCs with equipment require that an item with the same name exists in your foundry world.  The built in ones should be available if the pdf import was used.  An italian pdf creates items with italian names, so they only match Fultimator equipment with the same names.
+
+Armor, shield and accessory defense and initiative values and their modifiers must be integers. Invalid values are reported rather than rounded.
 
 ### Instructions 
 ![FultimatorImporter](https://github.com/xeqi/fu-parser/assets/16845165/a088ea2f-6dca-4276-8468-3923b3c33afb)

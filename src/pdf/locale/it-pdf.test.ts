@@ -8,6 +8,7 @@ import {
 	importCoreBasicEquipment,
 	importCoreBestiary,
 	importHighFantasyBestiary,
+	importNaturalFantasyBestiary,
 	importTechnoFantasyBestiary,
 } from "../../apps/pdf-importers/import-core-rulebook";
 
@@ -26,8 +27,7 @@ const importersFor = {
 	],
 	FUHF: (withPage: Parameters<typeof importItems>[0]) => [importItems(withPage, "FUHF"), importHighFantasyBestiary(withPage)],
 	FUTF: (withPage: Parameters<typeof importItems>[0]) => [importItems(withPage, "FUTF"), importTechnoFantasyBestiary(withPage)],
-	// shortcut: the Italian Natural Fantasy bestiary draws its icons with other fonts (Evilz) and does not parse yet, add importNaturalFantasyBestiary once it does.
-	FUNF: (withPage: Parameters<typeof importItems>[0]) => [importItems(withPage, "FUNF")],
+	FUNF: (withPage: Parameters<typeof importItems>[0]) => [importItems(withPage, "FUNF"), importNaturalFantasyBestiary(withPage)],
 };
 
 describeWithPdfs("Italian PDFs", () => {
@@ -70,6 +70,7 @@ describeWithPdfs("Italian PDFs", () => {
 				const noArt = actors.filter((b) => !b.image?.width).map((b) => b.name);
 				console.log(`${book}: mostri ${actors.length}, senza illustrazione: ${noArt.join(", ") || "nessuno"}`);
 				expect(failures).toEqual([]);
+				if (book === "FUNF") expect(noArt).toEqual([]);
 			},
 			600000,
 		);

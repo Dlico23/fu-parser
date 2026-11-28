@@ -594,4 +594,7 @@ export const makeAtlasBeastiary = (fonts: AtlasFonts): Parser<Beast[]> => {
 
 export const beastiaryFUHF = makeAtlasBeastiary(FUHF_FONTS);
 export const beastiaryFUTF = makeAtlasBeastiary(FUTF_FONTS);
-export const beastiaryFUNF = makeAtlasBeastiary(FUNF_FONTS);
+export const beastiaryFUNF = alt(
+	makeAtlasBeastiary(FUNF_FONTS),
+	makeAtlasBeastiary({ ...FUNF_FONTS, sep: { ...FUNF_FONTS.sep, char: "-" } }),
+);
