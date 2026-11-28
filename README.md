@@ -21,6 +21,9 @@ It will currently import and create Items and Actors for:
 * Camp Activities, Arcana and Rules, from the english books that include them
 
 Names and descriptions remain in the PDF's language. Changing the Foundry interface language does not by itself translate imported documents; importing both editions creates separate entries.
+English and Italian PDFs use the same parsing and import pipeline, with language-specific normalization and mappings for their different formats.
+
+For both languages, 16x16 images are enlarged to 256x256 without smoothing so pixel-art icons remain sharp; no new detail is added. Other image sizes are left unchanged. This applies when images are imported, not automatically when the module is updated.
 
 ### Instructions
 

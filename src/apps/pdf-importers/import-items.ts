@@ -46,6 +46,7 @@ const FOLDERS = new Map<BookType, string>([
 export function importItems(
 	withPage: <R>(pageNum: number, f: (d: Token[]) => Promise<R>) => Promise<[R, () => boolean]>,
 	bookType: BookType,
+	italian = false,
 ): Promise<ParseResult[]> {
 	return Promise.all(
 		PAGES.get(bookType)!.map(async (pageNum) => {
@@ -54,7 +55,7 @@ export function importItems(
 					return Array.from(
 						parsePage(data)
 							.mapValues((items: Item[], category: ItemCategory) => {
-								restoreDescriptions(items);
+								restoreDescriptions(items, italian);
 								const source = bookType + (pageNum - 2);
 								const folder = ((category: ItemCategory): string => {
 									switch (category) {
@@ -64,7 +65,7 @@ export function importItems(
 											return FOLDERS.get(bookType)!;
 									}
 								})(category);
-								const saveFunction = assignSave(category, items, folder, source);
+								const saveFunction = assignSave(category, items, folder, source, italian);
 								return {
 									type: "success" as const,
 									isActor: false,
@@ -98,22 +99,23 @@ function assignSave(
 	items: Item[],
 	folder: string,
 	source: string,
+	italian: boolean,
 ): (imagePath: string) => Promise<void> {
 	switch (category) {
 		case "WEAPON":
-			return (imagePath: string) => saveWeapons(items as Weapon[], source, [folder, "Weapons"], imagePath);
+			return (imagePath: string) => saveWeapons(items as Weapon[], source, [folder, "Weapons"], imagePath, italian);
 		case "ARMOR":
-			return (imagePath: string) => saveArmors(items as Armor[], source, [folder, "Armors"], imagePath);
+			return (imagePath: string) => saveArmors(items as Armor[], source, [folder, "Armors"], imagePath, italian);
 		case "SHIELD":
-			return (imagePath: string) => saveShields(items as Shield[], source, [folder, "Shields"], imagePath);
+			return (imagePath: string) => saveShields(items as Shield[], source, [folder, "Shields"], imagePath, italian);
 		case "ACCESSORY":
 			return (imagePath: string) =>
-				saveAccessories(items as Accessory[], source, [folder, "Accessories"], imagePath);
+				saveAccessories(items as Accessory[], source, [folder, "Accessories"], imagePath, italian);
 		case "WEAPON MODULE":
 			return (imagePath: string) =>
-				saveWeaponModules(items as WeaponModule[], source, [folder, "Weapon Modules"], imagePath);
+				saveWeaponModules(items as WeaponModule[], source, [folder, "Weapon Modules"], imagePath, italian);
 		case "CAMP ACTIVITY":
-			return (_: string) => saveCampActivities(items as CampActivity[], source, [folder]);
+			return (_: string) => saveCampActivities(items as CampActivity[], source, [folder], italian);
 		default:
 			// This should never happen if `category` is properly typed
 			throw new Error(`Unknown item category: ${category}`);

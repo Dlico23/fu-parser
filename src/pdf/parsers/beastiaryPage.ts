@@ -10,6 +10,7 @@ import {
 	kr,
 	many,
 	many1,
+	makeIconResistances,
 	matches,
 	nextToken,
 	Parser,
@@ -151,17 +152,7 @@ const makeBeastAttributes = (fonts: BeastiaryFonts) => {
 
 const makeBeastResistances = (fonts: BeastiaryFonts): Parser<ResistanceMap> => {
 	if (fonts.resistanceFonts !== null) {
-		const { normalFont, nonNormalFont } = fonts.resistanceFonts;
-		const normalIcon = strWithFont([normalFont]);
-		const nonNormalIcon = strWithFont([nonNormalFont]);
-		const oneResistance: Parser<Affinity> = alt(
-			fmap(normalIcon, () => "N" as Affinity),
-			kr(many1(nonNormalIcon), matches(new RegExp(AFFINITIES.join("|")), "affinity")) as Parser<Affinity>,
-		);
-		return DAMAGE_TYPES.reduce(
-			(p, t) => fmap(then(p, oneResistance), ([m, n]) => ({ ...m, [t]: n })),
-			success({}),
-		) as Parser<ResistanceMap>;
+		return makeIconResistances(fonts.resistanceFonts);
 	}
 	return DAMAGE_TYPES.reduce((p, t) => {
 		const { char, fonts: f } = fonts.typeCodes[t];

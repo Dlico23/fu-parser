@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "@jest/globals";
 import fs from "fs";
 import path from "path";
 import { tokenizePDF } from "../lexers/pdf";
-import { detectItalianBook, ItalianBook, normalizeItalianTokens, setItalianActive } from "./it";
+import { detectItalianBook, ItalianBook, normalizeItalianTokens } from "./it";
 import { importItems } from "../../apps/pdf-importers/import-items";
 import {
 	importCoreBasicEquipment,
@@ -21,13 +21,13 @@ const STANDARD_FONT_DATA_URL = "node_modules/pdfjs-dist/standard_fonts/";
 
 const importersFor = {
 	FUCR: (withPage: Parameters<typeof importItems>[0]) => [
-		importItems(withPage, "FUCR"),
-		importCoreBasicEquipment(withPage),
-		importCoreBestiary(withPage),
+		importItems(withPage, "FUCR", true),
+		importCoreBasicEquipment(withPage, true),
+		importCoreBestiary(withPage, true),
 	],
-	FUHF: (withPage: Parameters<typeof importItems>[0]) => [importItems(withPage, "FUHF"), importHighFantasyBestiary(withPage)],
-	FUTF: (withPage: Parameters<typeof importItems>[0]) => [importItems(withPage, "FUTF"), importTechnoFantasyBestiary(withPage)],
-	FUNF: (withPage: Parameters<typeof importItems>[0]) => [importItems(withPage, "FUNF"), importNaturalFantasyBestiary(withPage)],
+	FUHF: (withPage: Parameters<typeof importItems>[0]) => [importItems(withPage, "FUHF", true), importHighFantasyBestiary(withPage, true)],
+	FUTF: (withPage: Parameters<typeof importItems>[0]) => [importItems(withPage, "FUTF", true), importTechnoFantasyBestiary(withPage, true)],
+	FUNF: (withPage: Parameters<typeof importItems>[0]) => [importItems(withPage, "FUNF", true), importNaturalFantasyBestiary(withPage, true)],
 };
 
 describeWithPdfs("Italian PDFs", () => {
@@ -54,7 +54,6 @@ describeWithPdfs("Italian PDFs", () => {
 				destroyers.push(destroy);
 				detected = await detectItalianBook(withPage, book);
 				expect(detected).toBe(book);
-				setItalianActive(true);
 				const results = (await Promise.all(importersFor[book](withPage))).flat();
 				const failures = results.filter((r) => r.type !== "success").map((r) => r.page);
 				const details = results

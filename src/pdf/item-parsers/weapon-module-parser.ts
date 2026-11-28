@@ -1,8 +1,9 @@
 import { ItemWithImageToken, StringToken } from "../lexers/token";
 import { convertCosts, parseDescription } from "../parsers-commons";
-import { DamageType, Distance, Stat, WeaponCategory } from "../model/common";
+import { DamageType, Distance, WeaponCategory } from "../model/common";
 import { WeaponModule } from "../model/weapon-module";
-import { toSystemStat, toSystemValue } from "../locale/it";
+import { toSystemValue } from "../locale/it";
+import { parseWeaponAccuracy } from "./weapon-parser";
 
 export function parseWeaponModule(weaponModuleToken: ItemWithImageToken): WeaponModule {
 	const isShield =
@@ -44,18 +45,8 @@ function parseWeapon(weaponModuleToken: ItemWithImageToken): WeaponModule {
 	const cost = convertCosts(weaponModuleStringTokens[1]);
 
 	// We skip index 2 and 4, these are "【" and "】"
-	const [primaryAccuracyStat, secondaryAccuracyStat] = weaponModuleStringTokens[3].split("+");
-
-	// Bonus string is optional
-	const maybeBonus = Number(weaponModuleStringTokens[5]);
-	const indexShift = isNaN(maybeBonus) ? 0 : 1;
-
-	const bonus = isNaN(maybeBonus) ? 0 : maybeBonus;
-	const accuracy = {
-		primary: toSystemStat(primaryAccuracyStat) as Stat,
-		secondary: toSystemStat(secondaryAccuracyStat) as Stat,
-		bonus: bonus,
-	};
+	const { accuracy, hasBonus } = parseWeaponAccuracy(weaponModuleStringTokens[3], weaponModuleStringTokens[5]);
+	const indexShift = hasBonus ? 1 : 0;
 
 	// We skip index 5(+) and 7(+), these are "【" and "】"
 	const damage = Number(weaponModuleStringTokens[6 + indexShift].slice(5)); // Removing "HR + " part

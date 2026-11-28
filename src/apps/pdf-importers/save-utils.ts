@@ -40,9 +40,10 @@ export const saveConsumables = async (
 	source: string,
 	folderNames: readonly string[],
 	imagePath: string,
+	italian = false,
 ) => {
 	for (const [category, consumables] of categories) {
-		const folder = await getFolder([...folderNames, toTitleCase(category)], "Item");
+		const folder = await getFolder([...folderNames, toTitleCase(category)], "Item", italian);
 		if (folder) {
 			for (const data of consumables) {
 				const titleCaseName = toTitleCase(data.name);
@@ -61,8 +62,9 @@ export const saveWeapons = async (
 	source: string,
 	folderNames: readonly string[],
 	imagePath: string,
+	italian = false,
 ) => {
-	const folder = await getFolder(folderNames.map(toTitleCase), "Item");
+	const folder = await getFolder(folderNames.map(toTitleCase), "Item", italian);
 	if (folder) {
 		for (const data of weapons) {
 			const titleCaseName = toTitleCase(data.name);
@@ -82,8 +84,9 @@ export const saveArmors = async (
 	source: string,
 	folderNames: readonly string[],
 	imagePath: string,
+	italian = false,
 ) => {
-	const folder = await getFolder(folderNames.map(toTitleCase), "Item");
+	const folder = await getFolder(folderNames.map(toTitleCase), "Item", italian);
 	if (folder) {
 		for (const data of armors) {
 			const titleCaseName = toTitleCase(data.name);
@@ -101,9 +104,10 @@ export const saveAccessories = async (
 	source: string,
 	folderNames: readonly string[],
 	imagePath: string,
+	italian = false,
 ) => {
 	for (const data of accessories) {
-		const folder = await getFolder(folderNames.map(toTitleCase), "Item");
+		const folder = await getFolder(folderNames.map(toTitleCase), "Item", italian);
 		if (folder) {
 			const titleCaseName = toTitleCase(data.name);
 			const src = await saveImage(data.image, toKebabCase(data.name) + ".png", imagePath);
@@ -120,8 +124,9 @@ export const saveShields = async (
 	source: string,
 	folderNames: readonly string[],
 	imagePath: string,
+	italian = false,
 ) => {
-	const folder = await getFolder(folderNames.map(toTitleCase), "Item");
+	const folder = await getFolder(folderNames.map(toTitleCase), "Item", italian);
 	if (folder) {
 		for (const data of shields) {
 			const titleCaseName = toTitleCase(data.name);
@@ -139,15 +144,17 @@ export const saveWeaponModules = async (
 	source: string,
 	folderNames: readonly string[],
 	imagePath: string,
+	italian = false,
 ) => {
-	const folder = await getFolder(folderNames.map(toTitleCase), "Item");
+	const folder = await getFolder(folderNames.map(toTitleCase), "Item", italian);
 	if (folder) {
 		for (const data of weaponModules) {
 			const titleCaseName = toTitleCase(data.name);
-			const saved = await saveImage(data.image, toKebabCase(data.name) + ".png", imagePath);
-			if (saved && Object.keys(saved).length != 0) {
+			const src = await saveImage(data.image, toKebabCase(data.name) + ".png", imagePath);
+			if (src) {
 				const payload: FUItem = weaponModuleToFuItem(data, imagePath, folder._id, source);
 				payload.name = titleCaseName;
+				payload.img = src;
 				await Item.create(payload);
 			}
 		}
@@ -158,8 +165,9 @@ export const saveCampActivities = async (
 	campActivities: CampActivity[],
 	source: string,
 	folderNames: readonly string[],
+	italian = false,
 ) => {
-	const folder = await getFolder(folderNames.map(toTitleCase), "Item");
+	const folder = await getFolder(folderNames.map(toTitleCase), "Item", italian);
 	if (folder) {
 		for (const data of campActivities) {
 			const payload: FUItem = campActivityToFuItem(data, folder._id, source);
@@ -174,8 +182,9 @@ export const saveArcana = async (
 	source: string,
 	folderNames: readonly string[],
 	imagePath: string,
+	italian = false,
 ) => {
-	const folder = await getFolder(folderNames.map(toTitleCase), "Item");
+	const folder = await getFolder(folderNames.map(toTitleCase), "Item", italian);
 	if (folder) {
 		for (const data of arcana) {
 			const titleCaseName = toTitleCase(data.name);
@@ -188,10 +197,16 @@ export const saveArcana = async (
 	}
 };
 
-export const saveRules = async (rules: Rule[], source: string, folderNames: readonly string[], imagePath: string) => {
+export const saveRules = async (
+	rules: Rule[],
+	source: string,
+	folderNames: readonly string[],
+	imagePath: string,
+	italian = false,
+) => {
 	for (const data of rules) {
 		const path = data.category ? [...folderNames, toTitleCase(data.category)] : folderNames;
-		const folder = await getFolder(path.map(toTitleCase), "Item");
+		const folder = await getFolder(path.map(toTitleCase), "Item", italian);
 		if (folder) {
 			const payload: FUItem = ruleToFuItem(data, imagePath, folder._id, source);
 			payload.name = toTitleCase(data.name);
@@ -205,10 +220,11 @@ export const saveBeasts = async (
 	source: string,
 	folderNames: readonly string[],
 	imagePath: string,
+	italian = false,
 ) => {
 	for (const b of beasts) {
 		const subfolder = b.rank === "companion" ? "Companion" : toTitleCase(b.type);
-		const folder = await getFolder([...folderNames.map(toTitleCase), subfolder], "Actor");
+		const folder = await getFolder([...folderNames.map(toTitleCase), subfolder], "Actor", italian);
 		if (folder) {
 			const titleCaseName = toTitleCase(b.name);
 			const kebabName = toKebabCase(b.name);

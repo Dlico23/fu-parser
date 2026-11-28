@@ -7,6 +7,7 @@ import {
 	kl,
 	kr,
 	many1,
+	makeIconResistances,
 	matches,
 	nextToken,
 	Parse,
@@ -26,17 +27,7 @@ import {
 } from "./lib";
 import { isImageToken, isStringToken, StringToken, Token } from "../lexers/token";
 import { Beast, parseBeastRank } from "../model/beast";
-import {
-	AFFINITIES,
-	Affinity,
-	DAMAGE_TYPES,
-	DamageType,
-	DIE_SIZES,
-	DieSize,
-	Image,
-	ResistanceMap,
-	Stat,
-} from "../model/common";
+import { DamageType, DIE_SIZES, DieSize, Image, Stat } from "../model/common";
 import { prettifyStrings } from "../parsers-commons";
 import { BeastiaryFonts } from "./beastiaryPage";
 
@@ -229,20 +220,6 @@ const makeBeastAttributes = (fonts: AtlasFonts) => {
 			mdef,
 		}),
 	);
-};
-
-const makeBeastResistances = (fonts: AtlasFonts): Parser<ResistanceMap> => {
-	const { normalFont, nonNormalFont } = fonts.resistanceFonts!;
-	const normalIcon = strWithFont([normalFont]);
-	const nonNormalIcon = strWithFont([nonNormalFont]);
-	const oneResistance: Parser<Affinity> = alt(
-		fmap(normalIcon, () => "N" as Affinity),
-		kr(many1(nonNormalIcon), matches(new RegExp(AFFINITIES.join("|")), "affinity")) as Parser<Affinity>,
-	);
-	return DAMAGE_TYPES.reduce(
-		(p, t) => fmap(then(p, oneResistance), ([m, n]) => ({ ...m, [t]: n })),
-		success({}),
-	) as Parser<ResistanceMap>;
 };
 
 // Optional lore paragraph: PTSans tokens up to the "Traits" header (some beasts have none).
@@ -479,7 +456,7 @@ const makeEquipment = (_fonts: AtlasFonts): Parser<string[]> =>
 export const makeAtlasBeastiary = (fonts: AtlasFonts): Parser<Beast[]> => {
 	const sep = textWithFont(fonts.sep.char, fonts.sep.fonts);
 	const beastAttributes = makeBeastAttributes(fonts);
-	const beastResistances = makeBeastResistances(fonts);
+	const beastResistances = makeIconResistances(fonts.resistanceFonts!);
 	const beastAttack = makeBeastAttack(fonts);
 	const specialRule = makeSpecialRule(fonts);
 	const beastSpells = makeBeastSpells(fonts);

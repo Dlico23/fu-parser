@@ -1,5 +1,15 @@
 import { ImageToken, isImageToken, isStringToken, StringToken, Token } from "../lexers/token";
-import { DamageType, Distance, Handed, isStat, Stat } from "../model/common";
+import {
+	AFFINITIES,
+	Affinity,
+	DAMAGE_TYPES,
+	DamageType,
+	Distance,
+	Handed,
+	isStat,
+	ResistanceMap,
+	Stat,
+} from "../model/common";
 import { convertCosts, prettifyStrings } from "../parsers-commons";
 
 type PTR = [Token[], number];
@@ -218,6 +228,25 @@ export const martial = alt(
 );
 
 export const cost = fmap(strWithFont([/PTSans-Narrow$/]), convertCosts);
+
+export const makeIconResistances = ({
+	normalFont,
+	nonNormalFont,
+}: {
+	normalFont: RegExp;
+	nonNormalFont: RegExp;
+}): Parser<ResistanceMap> => {
+	const normalIcon = strWithFont([normalFont]);
+	const nonNormalIcon = strWithFont([nonNormalFont]);
+	const oneResistance: Parser<Affinity> = alt(
+		fmap(normalIcon, () => "N" as Affinity),
+		kr(many1(nonNormalIcon), matches(new RegExp(AFFINITIES.join("|")), "affinity")) as Parser<Affinity>,
+	);
+	return DAMAGE_TYPES.reduce(
+		(p, t) => fmap(then(p, oneResistance), ([m, n]) => ({ ...m, [t]: n })),
+		success({}),
+	) as Parser<ResistanceMap>;
+};
 
 export const dashOrNumber = (errorMsg: string) =>
 	fmap(matches(/^((\+|-)?[0-9]+)|-$/, errorMsg), (s: string) => (s === "-" ? 0 : Number(s)));

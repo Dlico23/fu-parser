@@ -327,16 +327,9 @@ const restoreText = (s: string): string =>
 		.replace(/^danni\.\s*/, "")
 		.replace(/^(<p>)?(\p{Ll})/u, (_m, tag: string | undefined, letter: string) => `${tag ?? ""}${letter.toUpperCase()}`);
 
-let italianActive = false;
-
-// Parsing runs for one PDF at a time, so the importers can read the current language from here.
-export const setItalianActive = (active: boolean) => {
-	italianActive = active;
-};
-
 // Puts rules text back in Italian once parsing is over. Structured fields keep the English system values.
-export const restoreDescriptions = <T>(data: T): T => {
-	if (!italianActive) return data;
+export const restoreDescriptions = <T>(data: T, italian: boolean): T => {
+	if (!italian) return data;
 	const walk = (value: unknown): void => {
 		if (Array.isArray(value)) {
 			value.forEach(walk);
@@ -374,7 +367,7 @@ const FOLDERS_IT: Record<string, string> = {
 	"Natural Fantasy Bestiary": "Bestiario Natural Fantasy",
 };
 
-export const localizeFolderName = (name: string): string => (italianActive ? (FOLDERS_IT[name] ?? name) : name);
+export const localizeFolderName = (name: string, italian: boolean): string => (italian ? (FOLDERS_IT[name] ?? name) : name);
 
 // Matches "(TM + N) danni da <tipo>" and "(TM + N) danni fisici".
 export const parseItalianSpellDamage = (description: string): { value: number; type: DamageType } | null => {

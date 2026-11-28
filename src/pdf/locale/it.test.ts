@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "@jest/globals";
+import { describe, expect, test } from "@jest/globals";
 import { Token } from "../lexers/token";
 import {
 	detectItalianBook,
@@ -6,7 +6,6 @@ import {
 	normalizeItalianTokens,
 	parseItalianSpellDamage,
 	restoreDescriptions,
-	setItalianActive,
 	toSystemStat,
 	toSystemValue,
 } from "./it";
@@ -142,41 +141,35 @@ describe("normalizeItalianTokens", () => {
 });
 
 describe("restored text", () => {
-	afterEach(() => setItalianActive(false));
-
 	test("gives rules text back its Italian abbreviations and keeps system values", () => {
-		setItalianActive(true);
 		const attack = {
 			accuracy: { primary: "DEX" },
 			description: ", poi usa ( HR + 5 ) e un Test di (DEX + INS).",
 			image: { description: "HR + 1" },
 		};
-		restoreDescriptions(attack);
+		restoreDescriptions(attack, true);
 		expect(attack.description).toBe("Poi usa (TM + 5) e un Test di (DES + INT).");
 		expect(attack.accuracy.primary).toBe("DEX");
 		expect(attack.image.description).toBe("HR + 1");
 	});
 
 	test("capitalizes inside HTML and removes an orphan damage clause", () => {
-		setItalianActive(true);
 		const items = [{ description: "<p>quando colpisci.</p>" }, { description: "danni. Tira un d6." }];
-		restoreDescriptions(items);
+		restoreDescriptions(items, true);
 		expect(items[0].description).toBe("<p>Quando colpisci.</p>");
 		expect(items[1].description).toBe("Tira un d6.");
 	});
 
 	test("does nothing for English books", () => {
-		setItalianActive(false);
 		const item = { description: "( HR + 5 ) fire damage." };
-		restoreDescriptions(item);
+		restoreDescriptions(item, false);
 		expect(item.description).toBe("( HR + 5 ) fire damage.");
-		expect(localizeFolderName("Weapons")).toBe("Weapons");
+		expect(localizeFolderName("Weapons", false)).toBe("Weapons");
 	});
 
 	test("localizes folders for Italian books", () => {
-		setItalianActive(true);
-		expect(localizeFolderName("Weapons")).toBe("Armi");
-		expect(localizeFolderName("Fuori Lista")).toBe("Fuori Lista");
+		expect(localizeFolderName("Weapons", true)).toBe("Armi");
+		expect(localizeFolderName("Fuori Lista", true)).toBe("Fuori Lista");
 	});
 });
 
