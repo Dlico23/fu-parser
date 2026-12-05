@@ -5,3 +5,5 @@ out/
 .vscode
 wiki/
 scripts/
+# Risultati locali di strumenti di analisi (contengono percorsi del computer)
+.tsupgrader/
