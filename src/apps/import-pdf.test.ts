@@ -8,11 +8,12 @@ const deferred = () => {
 };
 type Deferred = ReturnType<typeof deferred>;
 
-const makeDocument = (path: string) => {
+const makeDocument = (path: string, italian: boolean) => {
 	const pageReleased = deferred();
 	const secondReleased = deferred();
 	return {
 		path,
+		italian,
 		signal: undefined as AbortSignal | undefined,
 		pageGate: undefined as Deferred | undefined,
 		secondGate: undefined as Deferred | undefined,
@@ -41,8 +42,9 @@ const makeDocument = (path: string) => {
 };
 type FakeDocument = ReturnType<typeof makeDocument>;
 const documents = new Map<string, FakeDocument>();
+const languages: { path: string; italian: boolean }[] = [];
 
-const tokenizePDF = jest.fn(async (path: string, signal: AbortSignal) => {
+const tokenizePDF = jest.fn(async (path: string, transform: (tokens: Token[]) => Token[], signal: AbortSignal) => {
 	const doc = documents.get(path)!;
 	doc.signal = signal;
 	const withPage = async <R>(page: number, f: (tokens: Token[]) => Promise<R>): Promise<[R, () => boolean]> => {
@@ -53,10 +55,10 @@ const tokenizePDF = jest.fn(async (path: string, signal: AbortSignal) => {
 			doc.secondStarted.resolve();
 			await doc.secondGate?.promise;
 		}
-		const text = path;
+		const text = page > 2 ? (doc.italian ? "Liv 10" : "Lv 10") : path;
 		const tokens: Token[] = [{ kind: "String", string: text, font: "test" }];
 		const cleanup = page === 1 ? doc.pageCleanup : page === 2 ? doc.secondCleanup : doc.detectCleanup;
-		return [await f(tokens), cleanup];
+		return [await f(transform(tokens)), cleanup];
 	};
 	return [withPage, doc.destroy] as const;
 });
@@ -65,12 +67,14 @@ const importItems = jest.fn(
 	async (
 		withPage: <R>(page: number, f: (tokens: Token[]) => Promise<R>) => Promise<[R, () => boolean]>,
 		_book: string,
+		italian: boolean,
 	) => {
 		const [path, cleanup] = await withPage(
 			1,
 			async (tokens) => (tokens[0] as Extract<Token, { kind: "String" }>).string,
 		);
 		const doc = documents.get(path)!;
+		languages.push({ path, italian });
 		if (doc.fail) throw new Error("failed after a page was loaded");
 		const result = { type: "success" as const, page: 1, results: [{ name: path }], save: doc.save, cleanup };
 		if (doc.resultGate) {
@@ -146,13 +150,14 @@ const importNow = (app: App) => ImportPDFApplication.DEFAULT_OPTIONS.actions.imp
 
 beforeEach(() => {
 	documents.clear();
+	languages.length = 0;
 	jest.clearAllMocks();
 });
 
 test("keeps the newest preview and releases an older page that finishes late", async () => {
-	const old = makeDocument("old.pdf");
+	const old = makeDocument("old.pdf", true);
 	old.pageGate = deferred();
-	const current = makeDocument("current.pdf");
+	const current = makeDocument("current.pdf", false);
 	documents.set(old.path, old);
 	documents.set(current.path, current);
 	const app = makeApp();
@@ -175,10 +180,10 @@ test("keeps the newest preview and releases an older page that finishes late", a
 });
 
 test("a late FUCR result cannot replace the selected FUTF preview", async () => {
-	const core = makeDocument("FUCR.pdf");
+	const core = makeDocument("FUCR.pdf", true);
 	core.resultGate = deferred();
 	core.resultCount = 51;
-	const techno = makeDocument("FUTF.pdf");
+	const techno = makeDocument("FUTF.pdf", true);
 	techno.resultCount = 23;
 	documents.set(core.path, core);
 	documents.set(techno.path, techno);
@@ -204,7 +209,7 @@ test("a late FUCR result cannot replace the selected FUTF preview", async () => 
 });
 
 test("closing a pending preview releases acquired and late-arriving pages", async () => {
-	const doc = makeDocument("pending.pdf");
+	const doc = makeDocument("pending.pdf", true);
 	doc.secondGate = deferred();
 	documents.set(doc.path, doc);
 	const app = makeApp();
@@ -223,7 +228,7 @@ test("closing a pending preview releases acquired and late-arriving pages", asyn
 });
 
 test("releases acquired pages when parsing fails and deduplicates shared cleanups", async () => {
-	const failed = makeDocument("failed.pdf");
+	const failed = makeDocument("failed.pdf", false);
 	failed.fail = true;
 	documents.set(failed.path, failed);
 	const app = makeApp();
@@ -231,7 +236,7 @@ test("releases acquired pages when parsing fails and deduplicates shared cleanup
 	expect(failed.pageCleanup).toHaveBeenCalledTimes(1);
 	expect(failed.destroy).toHaveBeenCalledTimes(1);
 
-	const shared = makeDocument("shared.pdf");
+	const shared = makeDocument("shared.pdf", false);
 	shared.duplicate = true;
 	documents.set(shared.path, shared);
 	await submit(app, shared.path);
@@ -240,8 +245,31 @@ test("releases acquired pages when parsing fails and deduplicates shared cleanup
 	expect(shared.destroy).toHaveBeenCalledTimes(1);
 });
 
+test("independent overlapping previews pass their detected language to each importer", async () => {
+	const italian = makeDocument("it.pdf", true);
+	italian.pageGate = deferred();
+	const english = makeDocument("en.pdf", false);
+	documents.set(italian.path, italian);
+	documents.set(english.path, english);
+	const italianApp = makeApp();
+	const englishApp = makeApp();
+
+	const pending = submit(italianApp, italian.path);
+	await italian.pageStarted.promise;
+	await submit(englishApp, english.path);
+	italian.pageGate.resolve();
+	await pending;
+	expect(languages).toEqual([
+		{ path: "en.pdf", italian: false },
+		{ path: "it.pdf", italian: true },
+	]);
+	expect(emptyImporter.mock.calls.map((call) => call[1])).toEqual([false, true]);
+	await italianApp.close();
+	await englishApp.close();
+});
+
 test("defers cleanup until a running save finishes and ignores changes and duplicate imports", async () => {
-	const doc = makeDocument("saving.pdf");
+	const doc = makeDocument("saving.pdf", false);
 	const saveStarted = deferred();
 	const finishSave = deferred();
 	doc.save.mockImplementation(async () => {
@@ -271,7 +299,7 @@ test("defers cleanup until a running save finishes and ignores changes and dupli
 });
 
 test("a failed save leaves the preview available for retry", async () => {
-	const doc = makeDocument("retry.pdf");
+	const doc = makeDocument("retry.pdf", false);
 	doc.save.mockRejectedValueOnce(new Error("save failed"));
 	documents.set(doc.path, doc);
 	const app = makeApp();

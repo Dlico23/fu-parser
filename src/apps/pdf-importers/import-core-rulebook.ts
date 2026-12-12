@@ -27,10 +27,11 @@ import {
 	saveWeapons,
 } from "./save-utils";
 import { ParseResult } from "../import-pdf";
+import { restoreDescriptions } from "../../pdf/locale/it";
 
 type Wrapper = <T extends { name: string } | [string, { name: string }[]]>(
 	p: Parser<T[]>,
-	s: (t: T[], source: string, f: readonly string[], imagePath: string) => Promise<void>,
+	s: (t: T[], source: string, f: readonly string[], imagePath: string, italian: boolean) => Promise<void>,
 	isActor?: boolean,
 ) => Promise<ParseResult>;
 
@@ -143,6 +144,13 @@ const FUHF_ART_OVERRIDES: Record<string, number> = {
 	ANAGNORISIS: 193,
 	"DRAMATIST’S QUILL": 193,
 	CATHARSIS: 193,
+	"DRAGO DI FUOCO": 176,
+	"MAXIMILIAN, IL PRINCIPE": 186,
+	"MAXIMILIAN, IL BASTIONE": 186,
+	MIMESI: 193,
+	AGNIZIONE: 193,
+	"PENNA DEL TRAGEDIOGRAFO": 193,
+	CATARSI: 193,
 };
 const FUTF_ART_OVERRIDES: Record<string, number> = {
 	"COMMISSIONER VYNE": 186,
@@ -156,19 +164,39 @@ const FUTF_ART_OVERRIDES: Record<string, number> = {
 	"THE PATRIARCH": 209,
 	"CONCEPTUAL DYAD": 209,
 	"THE PURE CONCEPT": 209,
+	"COMMISSARIO VYNE": 186,
+	"PROCESSORE PRIMARIO": 198,
+	"ARTO DIGITALE A": 198,
+	"ARTO DIGITALE B": 198,
+	"L’INSTANCABILE": 202,
+	"SCIAME D’ASSALTO": 202,
+	"SCIAME DI SUPPORTO": 202,
+	"AMMIRAGLIO CERYON": 202,
+	"IL PATRIARCA": 209,
+	"DIADE CONCETTUALE": 209,
+	"IL CONCETTO PURO": 209,
 };
 const FUNF_ART_OVERRIDES: Record<string, number> = {
 	ABDOMEN: 178,
 	HEAD: 178,
 	THORAX: 178,
+	ADDOME: 178,
+	TESTA: 178,
+	TORACE: 178,
 	NODE: 184,
 	DYLON: 184,
 	"BACK OF BRIGHTVALE": 188,
 	"FUNERARY LANTERN": 188,
 	"HEAD OF BRIGHTVALE": 188,
+	"DORSO DI CHIARAVALLE": 188,
+	"LANTERNA FUNERARIA": 188,
+	"TESTA DI CHIARAVALLE": 188,
 	"QUEEN OF MIDDAY": 194,
 	"QUEEN OF MIDNIGHT": 194,
 	"ELDGREN, THE ANCIENT": 201,
+	"REGINA DI MEZZOGIORNO": 194,
+	"REGINA DI MEZZANOTTE": 194,
+	"ELDGREN, L’ANTICA": 201,
 };
 
 const FUBA_ART_OVERRIDES: Record<string, number> = {
@@ -371,6 +399,7 @@ function importPages(
 	artOverrides?: Record<string, number>,
 	rankIndex?: Record<string, IndexEntry>,
 	isActorPages?: boolean,
+	italian = false,
 ): Promise<ParseResult[]> {
 	return Promise.all(
 		Object.entries(pages).map(([pageNumStr, [folders, f]]) => {
@@ -382,6 +411,7 @@ function importPages(
 					const parses = parser([data, 0]);
 					const successes = parses.filter(isResult);
 					if (successes.length == 1) {
+						restoreDescriptions(successes[0].result[0], italian);
 						if (rankIndex) {
 							applyRankIndex(successes[0].result[0] as unknown as Beast[], rankIndex);
 						}
@@ -403,7 +433,7 @@ function importPages(
 								(v) => ("name" in v ? [v] : v[1]),
 							),
 							save: async (imagePath: string) =>
-								await save(successes[0].result[0], source, folders, imagePath),
+								await save(successes[0].result[0], source, folders, imagePath, italian),
 						};
 					} else {
 						const failures = parses.filter(isError);
@@ -444,52 +474,59 @@ function importPages(
 
 export function importCoreRulebook(
 	withPage: <R>(pageNum: number, f: (d: Token[]) => Promise<R>) => Promise<[R, () => boolean]>,
+	italian = false,
 ): Promise<ParseResult[]> {
-	return importPages(PAGES, "FUCR", withPage, undefined, undefined, false);
+	return importPages(PAGES, "FUCR", withPage, undefined, undefined, false, italian);
 }
 
 export function importCoreBestiary(
 	withPage: <R>(pageNum: number, f: (d: Token[]) => Promise<R>) => Promise<[R, () => boolean]>,
+	italian = false,
 ): Promise<ParseResult[]> {
-	return importPages(FUCR_BESTIARY_PAGES, "FUCR", withPage, undefined, undefined, true);
+	return importPages(FUCR_BESTIARY_PAGES, "FUCR", withPage, undefined, undefined, true, italian);
 }
 
 export function importCoreBasicEquipment(
 	withPage: <R>(pageNum: number, f: (d: Token[]) => Promise<R>) => Promise<[R, () => boolean]>,
+	italian = false,
 ): Promise<ParseResult[]> {
-	return importPages(FUCR_BASIC_EQUIPMENT_PAGES, "FUCR", withPage, undefined, undefined, false);
+	return importPages(FUCR_BASIC_EQUIPMENT_PAGES, "FUCR", withPage, undefined, undefined, false, italian);
 }
 
 export function importHighFantasyBestiary(
 	withPage: <R>(pageNum: number, f: (d: Token[]) => Promise<R>) => Promise<[R, () => boolean]>,
+	italian = false,
 ): Promise<ParseResult[]> {
-	return importPages(FUHF_BESTIARY_PAGES, "FUHF", withPage, FUHF_ART_OVERRIDES, undefined, true);
+	return importPages(FUHF_BESTIARY_PAGES, "FUHF", withPage, FUHF_ART_OVERRIDES, undefined, true, italian);
 }
 
 export function importTechnoFantasyBestiary(
 	withPage: <R>(pageNum: number, f: (d: Token[]) => Promise<R>) => Promise<[R, () => boolean]>,
+	italian = false,
 ): Promise<ParseResult[]> {
-	return importPages(FUTF_BESTIARY_PAGES, "FUTF", withPage, FUTF_ART_OVERRIDES, undefined, true);
+	return importPages(FUTF_BESTIARY_PAGES, "FUTF", withPage, FUTF_ART_OVERRIDES, undefined, true, italian);
 }
 
 export function importNaturalFantasyBestiary(
 	withPage: <R>(pageNum: number, f: (d: Token[]) => Promise<R>) => Promise<[R, () => boolean]>,
+	italian = false,
 ): Promise<ParseResult[]> {
-	return importPages(FUNF_BESTIARY_PAGES, "FUNF", withPage, FUNF_ART_OVERRIDES, undefined, true);
+	return importPages(FUNF_BESTIARY_PAGES, "FUNF", withPage, FUNF_ART_OVERRIDES, undefined, true, italian);
 }
 
 export async function importBestiaryVol1(
 	withPage: <R>(pageNum: number, f: (d: Token[]) => Promise<R>) => Promise<[R, () => boolean]>,
+	italian = false,
 ): Promise<ParseResult[]> {
 	const rankIndex = await buildBeastiaryIndex(withPage);
 	const [beasts, companions, arcana, bossSkills, negativeSkills, speciesSkills, roleSkills] = await Promise.all([
-		importPages(FUBA_BESTIARY_PAGES, "FUBA", withPage, FUBA_ART_OVERRIDES, rankIndex, true),
-		importPages(FUBA_COMPANION_BESTIARY_PAGES, "FUBA", withPage, undefined, undefined, true),
-		importPages(FUBA_ARCANA_BESTIARY_PAGES, "FUBA", withPage, undefined, undefined, false),
-		importPages(FUBA_BOSS_SKILL_PAGES, "FUBA", withPage, undefined, undefined, false),
-		importPages(FUBA_NEGATIVE_SKILL_PAGES, "FUBA", withPage, undefined, undefined, false),
-		importPages(FUBA_SPECIES_SKILL_PAGES, "FUBA", withPage, undefined, undefined, false),
-		importPages(FUBA_ROLE_SKILLS_PAGES, "FUBA", withPage, undefined, undefined, false),
+		importPages(FUBA_BESTIARY_PAGES, "FUBA", withPage, FUBA_ART_OVERRIDES, rankIndex, true, italian),
+		importPages(FUBA_COMPANION_BESTIARY_PAGES, "FUBA", withPage, undefined, undefined, true, italian),
+		importPages(FUBA_ARCANA_BESTIARY_PAGES, "FUBA", withPage, undefined, undefined, false, italian),
+		importPages(FUBA_BOSS_SKILL_PAGES, "FUBA", withPage, undefined, undefined, false, italian),
+		importPages(FUBA_NEGATIVE_SKILL_PAGES, "FUBA", withPage, undefined, undefined, false, italian),
+		importPages(FUBA_SPECIES_SKILL_PAGES, "FUBA", withPage, undefined, undefined, false, italian),
+		importPages(FUBA_ROLE_SKILLS_PAGES, "FUBA", withPage, undefined, undefined, false, italian),
 	]);
 	return [...beasts, ...companions, ...arcana, ...bossSkills, ...negativeSkills, ...speciesSkills, ...roleSkills];
 }

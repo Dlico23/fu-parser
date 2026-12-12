@@ -16,7 +16,7 @@ test("cancelling a real PDF.js loading task aborts its pending transport", async
 
 	const transport = new StalledTransport(100000, new Uint8Array());
 	const controller = new AbortController();
-	const loading = tokenizePDF({ range: transport, disableStream: true }, controller.signal);
+	const loading = tokenizePDF({ range: transport, disableStream: true }, (tokens) => tokens, controller.signal);
 	let timeout: ReturnType<typeof setTimeout> | undefined;
 	try {
 		await Promise.race([

@@ -1,3 +1,4 @@
+import { localizeFolderName } from "../pdf/locale/it";
 import { Image, WeaponCategory } from "../pdf/model/common";
 
 declare global {
@@ -135,9 +136,10 @@ type Collection<Q> = {
 	find(f: (q: Q) => boolean): Q | null;
 };
 
-export const getFolder = async (folders: readonly string[], type: string) => {
+export const getFolder = async (folders: readonly string[], type: string, italian = false) => {
 	let folder: Folder | null = null;
-	for (const folderName of folders) {
+	for (const rawName of folders) {
+		const folderName = localizeFolderName(rawName, italian);
 		if (folder) {
 			folder =
 				folder.getSubfolders().find((f) => f.name === folderName) ||

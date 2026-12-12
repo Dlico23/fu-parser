@@ -11,7 +11,7 @@ test("cancels a pending PDF loading task and releases it", async () => {
 	const destroy = jest.fn(async () => {});
 	getDocument.mockReturnValue({ promise: new Promise(() => {}), destroy });
 	const controller = new AbortController();
-	const loading = tokenizePDF("pending.pdf", controller.signal);
+	const loading = tokenizePDF("pending.pdf", (tokens) => tokens, controller.signal);
 
 	controller.abort();
 
@@ -28,7 +28,7 @@ test("releases a loading task that fails and does not start an already cancelled
 	getDocument.mockClear();
 	const controller = new AbortController();
 	controller.abort();
-	await expect(tokenizePDF("cancelled.pdf", controller.signal)).rejects.toMatchObject({
+	await expect(tokenizePDF("cancelled.pdf", (tokens) => tokens, controller.signal)).rejects.toMatchObject({
 		name: "AbortError",
 	});
 	expect(getDocument).not.toHaveBeenCalled();

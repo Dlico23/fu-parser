@@ -11,6 +11,7 @@ import {
 } from "./pdf-importers/import-core-rulebook";
 import { importItems } from "./pdf-importers/import-items";
 import { normalizeImagePath } from "../external/project-fu";
+import { detectItalianBook, ItalianBook, normalizeItalianTokens } from "../pdf/locale/it";
 
 // Relative url that foundry serves for the compiled webworker
 pdfjsLib.GlobalWorkerOptions.workerSrc = "modules/fu-parser/pdf.worker.js";
@@ -34,7 +35,11 @@ const parsePdf = async (
 	bookType: BookType,
 	signal: AbortSignal,
 ): Promise<[ParseResult[], () => Promise<void>]> => {
-	const [withPage, destroy] = await tokenizePDF(pdfPath, signal);
+	let italianBook: ItalianBook | null = null;
+	const [withPage, destroy] = await tokenizePDF(pdfPath, (tokens) =>
+		italianBook ? normalizeItalianTokens(tokens, italianBook) : tokens,
+		signal,
+	);
 	const cleanups = new Set<() => boolean>();
 	let disposed = false;
 	let destroying: Promise<void> | undefined;
@@ -86,32 +91,34 @@ const parsePdf = async (
 
 	try {
 		const parsing = (async (): Promise<ParseResult[]> => {
+			italianBook = await detectItalianBook(trackedWithPage, bookType);
+			const italian = italianBook !== null;
 			switch (bookType) {
 				case "FUCR_LEGACY":
-					return importCoreRulebook(trackedWithPage);
+					return importCoreRulebook(trackedWithPage, italian);
 				case "FUCR":
 					return [
-						...(await importItems(trackedWithPage, bookType)),
-						...(await importCoreBasicEquipment(trackedWithPage)),
-						...(await importCoreBestiary(trackedWithPage)),
+						...(await importItems(trackedWithPage, bookType, italian)),
+						...(await importCoreBasicEquipment(trackedWithPage, italian)),
+						...(await importCoreBestiary(trackedWithPage, italian)),
 					];
 				case "FUHF":
 					return [
-						...(await importItems(trackedWithPage, bookType)),
-						...(await importHighFantasyBestiary(trackedWithPage)),
+						...(await importItems(trackedWithPage, bookType, italian)),
+						...(await importHighFantasyBestiary(trackedWithPage, italian)),
 					];
 				case "FUTF":
 					return [
-						...(await importItems(trackedWithPage, bookType)),
-						...(await importTechnoFantasyBestiary(trackedWithPage)),
+						...(await importItems(trackedWithPage, bookType, italian)),
+						...(await importTechnoFantasyBestiary(trackedWithPage, italian)),
 					];
 				case "FUNF":
 					return [
-						...(await importItems(trackedWithPage, bookType)),
-						...(await importNaturalFantasyBestiary(trackedWithPage)),
+						...(await importItems(trackedWithPage, bookType, italian)),
+						...(await importNaturalFantasyBestiary(trackedWithPage, italian)),
 					];
 				case "FUBA":
-					return importBestiaryVol1(trackedWithPage);
+					return importBestiaryVol1(trackedWithPage, italian);
 			}
 		})();
 		return [await Promise.race([parsing, aborted]), dispose];
