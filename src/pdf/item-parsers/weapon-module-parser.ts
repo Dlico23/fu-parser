@@ -2,12 +2,13 @@ import { ItemWithImageToken, StringToken } from "../lexers/token";
 import { convertCosts, parseDescription } from "../parsers-commons";
 import { DamageType, Distance, WeaponCategory } from "../model/common";
 import { WeaponModule } from "../model/weapon-module";
+import { toSystemValue } from "../locale/it";
 import { parseWeaponAccuracy } from "./weapon-parser";
 
 export function parseWeaponModule(weaponModuleToken: ItemWithImageToken): WeaponModule {
 	const isShield =
 		weaponModuleToken.strings.find(
-			(token) => token.font.includes("PTSans-NarrowBold") && token.string.includes("Shield module"),
+			(token) => token.font.includes("PTSans-NarrowBold") && /Shield module|modulo Scudo/.test(token.string),
 		) !== undefined;
 	return isShield ? parseShield(weaponModuleToken) : parseWeapon(weaponModuleToken);
 }
@@ -17,7 +18,7 @@ function parseShield(weaponModuleToken: ItemWithImageToken): WeaponModule {
 	const name = weaponModuleStringTokens[0];
 	const cost = convertCosts(weaponModuleStringTokens[1]);
 	const description = parseModuleDescription(weaponModuleToken.strings.slice(4));
-	const isComplex = description.includes("this module enabled cannot have");
+	const isComplex = /this module enabled cannot have|modulo abilitato non può avere/.test(description);
 
 	// Accuracy, damage, damage type and category do not matter for shield. We will return some defaults.
 	return {
@@ -49,16 +50,16 @@ function parseWeapon(weaponModuleToken: ItemWithImageToken): WeaponModule {
 
 	// We skip index 5(+) and 7(+), these are "【" and "】"
 	const damage = Number(weaponModuleStringTokens[6 + indexShift].slice(5)); // Removing "HR + " part
-	const damageType = weaponModuleStringTokens[8 + indexShift] as DamageType;
+	const damageType = toSystemValue(weaponModuleStringTokens[8 + indexShift]) as DamageType;
 
-	const category = weaponModuleStringTokens[9 + indexShift].toLowerCase() as WeaponCategory;
+	const category = toSystemValue(weaponModuleStringTokens[9 + indexShift]).toLowerCase() as WeaponCategory;
 
 	// We skip index 10(+) this is section separator
-	const distance = weaponModuleStringTokens[11 + indexShift].toLowerCase() as Distance;
+	const distance = toSystemValue(weaponModuleStringTokens[11 + indexShift]).toLowerCase() as Distance;
 
 	// We skip index 12(+) this is section separator
 	const description = parseModuleDescription(weaponModuleToken.strings.slice(13 + indexShift));
-	const isComplex = description.includes("this module enabled cannot have");
+	const isComplex = /this module enabled cannot have|modulo abilitato non può avere/.test(description);
 
 	return {
 		image: weaponModuleToken.image.image,
@@ -81,7 +82,8 @@ function parseModuleDescription(weaponModuleTokenStrings: StringToken[]) {
 			(token) =>
 				!token.font.includes("Wingdings-Regular") &&
 				!token.font.includes("FabulaUltimaicons-Regular") &&
-				token.string !== "No qualities.",
+				token.string !== "No qualities." &&
+				token.string !== "No Quality.",
 		),
 	);
 }

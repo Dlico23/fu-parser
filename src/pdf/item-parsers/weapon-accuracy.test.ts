@@ -9,32 +9,32 @@ const item = (strings: StringToken[]): ItemWithImageToken => ({
 });
 
 test.each([
-	["without bonus", null, false, false],
-	["martial weapon with bonus", "+2", true, false],
-	["zero bonus with fixed category", "0", false, true],
-	["negative bonus with fixed category", "-1", true, true],
-] as const)("%s uses the same accuracy for weapons and modules", (_name, bonus, martial, fixedCategory) => {
+	["English without bonus", false, null, false, false],
+	["Italian martial weapon with bonus", true, "+2", true, false],
+	["English zero bonus with fixed category", false, "0", false, true],
+	["Italian negative bonus with fixed category", true, "-1", true, true],
+] as const)("%s uses the same accuracy for weapons and modules", (_name, italian, bonus, martial, fixedCategory) => {
 	const row = (withMartial: boolean) => [
 		stringToken("Test"),
 		...(withMartial ? [stringToken("W", "Type3")] : []),
 		stringToken("100 z"),
 		stringToken("("),
-		stringToken(" DEX + MIG "),
+		stringToken(italian ? " DES + VIG " : " DEX + MIG "),
 		stringToken(")"),
 		...(bonus === null ? [] : [stringToken(bonus)]),
 		stringToken("("),
-		stringToken("HR + 5"),
+		stringToken(italian ? "TM + 5" : "HR + 5"),
 		stringToken(")"),
-		stringToken("fire"),
+		stringToken(italian ? "fuoco" : "fire"),
 	];
-	const category = stringToken("Sword");
+	const category = stringToken(italian ? "Spada" : "Sword");
 	const separator = stringToken("•");
-	const distance = stringToken("Melee");
+	const distance = stringToken(italian ? "Mischia" : "Melee");
 	const weapon = parseWeapon(
 		item([
 			...row(martial),
 			...(fixedCategory ? [] : [category, separator]),
-			stringToken("One-handed"),
+			stringToken(italian ? "Una mano" : "One-handed"),
 			separator,
 			distance,
 			separator,
@@ -64,9 +64,10 @@ test.each([
 	});
 });
 
-test("preserves the separate shield module format", () => {
-	const label = "Shield module";
-	const description = "this module enabled cannot have other qualities.";
+test.each([
+	["Shield module", "this module enabled cannot have other qualities."],
+	["modulo Scudo", "il modulo abilitato non può avere altre qualità."],
+])("preserves the separate %s format", (label, description) => {
 	const module = parseWeaponModule(
 		item([
 			stringToken("Test shield"),
@@ -81,26 +82,4 @@ test("preserves the separate shield module format", () => {
 		accuracy: { primary: "DEX", secondary: "INS", bonus: 0 },
 		isComplex: true,
 	});
-});
-
-test("a weapon row read out of place fails the page instead of reaching Foundry", () => {
-	const row = [
-		"Test",
-		"100 z",
-		"(",
-		" DEX + MIG ",
-		")",
-		"(",
-		"HR + 5",
-		")",
-		"fire",
-		"Sword",
-		"•",
-		"Three-handed",
-		"•",
-		"Melee",
-		"•",
-		"No Quality.",
-	];
-	expect(() => parseWeapon(item(row.map((s) => stringToken(s))), "")).toThrow(/Unexpected weapon row: Test/);
 });

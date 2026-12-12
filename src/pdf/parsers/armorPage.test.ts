@@ -59,7 +59,7 @@ test("parses generated", () => {
 
 const armorRow = (def: string, mdef: string, init: string) => ({
 	image: imageToken({ width: 0, height: 0 } as Image),
-	strings: ["Armor", "100 z", def, mdef, init, "No Quality."].map((s) => stringToken(s)),
+	strings: ["Corazza", "100 z", def, mdef, init, "Nessuna Qualità."].map((s) => stringToken(s)),
 });
 
 test("item parser reads typeset minus signs as negative integers", () => {
@@ -70,7 +70,7 @@ test("item parser reads typeset minus signs as negative integers", () => {
 });
 
 test("item parser fails the row instead of passing non-integer defenses to Foundry", () => {
-	expect(() => parseArmor(armorRow("DEX shape +1", "INS size", "-1"))).toThrow(/DEF.*DEX shape/);
-	expect(() => parseArmor(armorRow("11", "INS size", "Initiative"))).toThrow(/INIT/);
+	expect(() => parseArmor(armorRow("DEX di taglia +1", "INS size", "-1"))).toThrow(/DEF.*DEX di taglia/);
+	expect(() => parseArmor(armorRow("11", "INS size", "Iniziativa"))).toThrow(/INIT/);
 	expect(() => parseArmor(armorRow("11", "INS size", " "))).toThrow(/INIT/);
 });
