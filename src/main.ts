@@ -45,7 +45,14 @@
  */
 
 import { FultimatorImportApplication } from "./apps/import-fultimator";
-import { bookTypes, ImportPDFApplication } from "./apps/import-pdf";
+import { bookTypes, ImportPDFApplication, isPdfImportRunning } from "./apps/import-pdf";
+import { confirmPdfCleanup, deleteImportedFolders } from "./apps/pdf-importers/cleanup";
+
+Hooks.once("ready", () => {
+	const module = game.modules.get("fu-parser");
+	if (!module) throw new Error("fu-parser module is not available.");
+	module.api = { ...module.api, deleteImportedFolders };
+});
 
 Hooks.on("renderSettings", async (_app, html) => {
 	if (!game.user.isGM) {
@@ -68,6 +75,9 @@ Hooks.on("renderSettings", async (_app, html) => {
 				<button type="button" data-action="openFultimatorImporter">
 					<i class="fa-solid fa-cloud-download"></i>
 					Import Fultimator
+				</button>
+				<button type="button" data-action="cleanupPdfImports">
+					<i class="fa-solid fa-trash"></i>
 				</button>
             </section>
         `;
@@ -94,6 +104,10 @@ Hooks.on("renderSettings", async (_app, html) => {
 			});
 			application.render({ force: true });
 		});
+
+		const cleanupButton = template.content.querySelector("[data-action=cleanupPdfImports]")!;
+		cleanupButton.append(game.i18n.localize("FUParser.Cleanup.Button"));
+		cleanupButton.addEventListener("click", () => void confirmPdfCleanup(isPdfImportRunning));
 
 		(html as HTMLElement).querySelector("#settings > section.documentation.flexcol")?.after(template.content);
 	} else {
@@ -130,9 +144,14 @@ Hooks.on("renderSettings", async (_app, html) => {
 			});
 			application.render({ force: true });
 		});
+		const cleanupButton = document.createElement("button");
+		cleanupButton.type = "button";
+		cleanupButton.append(game.i18n.localize("FUParser.Cleanup.Button"));
+		cleanupButton.addEventListener("click", () => void confirmPdfCleanup(isPdfImportRunning));
 		const div = document.createElement("div");
 		div.appendChild(importPDFButton);
 		div.appendChild(importFultimatorButton);
+		div.appendChild(cleanupButton);
 		htmlElement.querySelector("#settings-documentation")?.after(header, div);
 	}
 });
