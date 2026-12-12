@@ -34,6 +34,24 @@ For both languages, 16x16 images are enlarged to 256x256 without smoothing so pi
 5. Review the parse information provided.
 6. Click on "Import Data"
 
+### Removing PDF imports
+
+As a Gamemaster, with no import running, use **Settings > FU Importer > Remove PDF Imports** and confirm the warning. Alternatively, run this in the Foundry browser console:
+
+```js
+await game.modules.get("fu-parser").api.deleteImportedFolders()
+```
+
+This permanently removes tracked PDF-imported Items and Actors that are still in their original folders, and folders created by the importer. It returns counts of deleted documents and folders. A reused folder is kept; tracked documents inside it are removed. A document moved elsewhere is kept. Copies that retain the import flag and remain in the original folder are treated as imports. Untracked documents or subfolders inside a tracked folder stop cleanup before deletion. Review the contents and back up anything you need first. Compendiums, Fultimator characters outside these folders, PDFs, and image files are not removed.
+
+Imports made before this feature have no tracking flags and are ignored by default. To remove them, manually review every affected folder and subfolder and pass their exact IDs explicitly:
+
+```js
+await game.modules.get("fu-parser").api.deleteImportedFolders({ legacyFolderIds: ["folder-id", "subfolder-id"] })
+```
+
+This also removes **all** documents in the selected legacy folders, as well as other tracked imports eligible under the rules above. Never include a folder containing personal data. Every legacy subfolder must be listed; missing or already-tracked IDs are rejected. If deletion fails after it starts, some documents may already be gone: inspect the remaining world before retrying.
+
 ### Debugging
 
 This project is still in its early days.  Chances are your pdf will not work. Bad parses should provide a list of failed parses in the preview output. That information could be useful to compare against the parsers and determine what fix needs to occur.
