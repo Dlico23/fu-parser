@@ -12,6 +12,10 @@ import {
 import { importItems } from "./pdf-importers/import-items";
 import { normalizeImagePath } from "../external/project-fu";
 import { detectItalianBook, ItalianBook, normalizeItalianTokens } from "../pdf/locale/it";
+import { isPdfCleanupRunning } from "./pdf-importers/cleanup";
+
+let runningPdfImports = 0;
+export const isPdfImportRunning = () => runningPdfImports > 0;
 
 // Relative url that foundry serves for the compiled webworker
 pdfjsLib.GlobalWorkerOptions.workerSrc = "modules/fu-parser/pdf.worker.js";
@@ -272,9 +276,14 @@ export class ImportPDFApplication extends foundry.applications.api.HandlebarsApp
 
 	static async #onImport(this: ImportPDFApplication) {
 		if (this.#closed || this.object.inProgress || this.object.parseResults.length === 0) return;
+		if (isPdfCleanupRunning()) {
+			ui.notifications.warn(game.i18n.localize("FUParser.Cleanup.CleanupRunning"));
+			return;
+		}
 		this.object.inProgress = true;
-		this.render();
+		runningPdfImports++;
 		try {
+			this.render();
 			const actorImagePath = normalizeImagePath(this.object.actorImagePath);
 			const itemImagePath = normalizeImagePath(this.object.itemImagePath);
 			for (const p of this.object.parseResults) {
@@ -285,6 +294,7 @@ export class ImportPDFApplication extends foundry.applications.api.HandlebarsApp
 			}
 			if (!this.#closed) await this.close();
 		} finally {
+			runningPdfImports--;
 			this.object.inProgress = false;
 			if (this.#closed) await this.cleanupPDFResources();
 			else this.render();

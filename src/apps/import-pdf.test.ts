@@ -120,7 +120,7 @@ Object.defineProperty(globalThis, "foundry", {
 	},
 });
 
-const { ImportPDFApplication, bookTypes } = await import("./import-pdf");
+const { ImportPDFApplication, bookTypes, isPdfImportRunning } = await import("./import-pdf");
 type App = InstanceType<typeof ImportPDFApplication>;
 const makeApp = () =>
 	new ImportPDFApplication({
@@ -283,17 +283,20 @@ test("defers cleanup until a running save finishes and ignores changes and dupli
 
 	const saving = importNow(app);
 	await saveStarted.promise;
+	expect(isPdfImportRunning()).toBe(true);
 	await submit(app, "another.pdf");
 	await importNow(app);
 	expect(doc.save).toHaveBeenCalledTimes(1);
 	expect(doc.save).toHaveBeenCalledWith("uploads/items");
 	expect(app.object.pdfPath).toBe(doc.path);
 	await app.close();
+	expect(isPdfImportRunning()).toBe(true);
 	expect(doc.pageCleanup).not.toHaveBeenCalled();
 	expect(doc.destroy).not.toHaveBeenCalled();
 
 	finishSave.resolve();
 	await saving;
+	expect(isPdfImportRunning()).toBe(false);
 	expect(doc.pageCleanup).toHaveBeenCalledTimes(1);
 	expect(doc.destroy).toHaveBeenCalledTimes(1);
 });
@@ -306,6 +309,7 @@ test("a failed save leaves the preview available for retry", async () => {
 	await submit(app, doc.path);
 
 	await expect(importNow(app)).rejects.toThrow("save failed");
+	expect(isPdfImportRunning()).toBe(false);
 	expect(app.object.inProgress).toBe(false);
 	expect(app.object.parseResults).toHaveLength(1);
 	expect(doc.destroy).not.toHaveBeenCalled();
